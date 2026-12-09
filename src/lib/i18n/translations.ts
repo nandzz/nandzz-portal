@@ -1752,6 +1752,31 @@ export type Translations = {
     unknownBusiness: string;
   };
 
+  // Owner-only "Getting started" checklist on their own profile page.
+  gettingStarted: {
+    title: string;
+    subtitle: string;
+    progress: string; // "{done}" and "{total}" are replaced
+    dismiss: string;
+    allSetTitle: string;
+    allSetDesc: string;
+    done: string;
+    avatarLabel: string;
+    avatarAction: string;
+    bioLabel: string;
+    bioAction: string;
+    linksLabel: string;
+    linksAction: string;
+    colorsLabel: string;
+    colorsAction: string;
+    contentLabel: string;
+    contentAction: string;
+    bookingLabel: string;
+    bookingAction: string;
+    shareLabel: string;
+    shareAction: string;
+  };
+
   brand: {
     heading: string;
     headingDesc: string;

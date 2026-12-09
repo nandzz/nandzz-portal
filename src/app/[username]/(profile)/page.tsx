@@ -29,6 +29,7 @@ import { getLikedSpaceIds } from "@/features/social/server";
 import { getSavedSpaceIds } from "@/features/collections/server";
 import { PageShell } from "@/components/layout/PageShell";
 import { ReportLink } from "@/features/legal/components/ReportLink";
+import { GettingStartedChecklist } from "@/features/profile/components/GettingStartedChecklist";
 
 export async function generateMetadata({
   params,
@@ -193,6 +194,16 @@ export default async function ProfilePage({
   }
 
   const isOwner = user?.id === profile.id;
+  // Checklist only: does the owner have ANY content (public or private, even
+  // in a section they hid)? A head count, run only for the owner.
+  const ownerHasContent = isOwner
+    ? ((
+        await supabase
+          .from("spaces")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", profile.id)
+      ).count ?? 0) > 0
+    : false;
   // Monthly booking cap reached: visitors no longer see the booking button /
   // calendar (the link shows a WhatsApp card). The owner still sees it.
   const widgets =
@@ -255,6 +266,22 @@ export default async function ProfilePage({
           isOwner={isOwner}
           widgets={widgets}
         />
+        {isOwner && (
+          <GettingStartedChecklist
+            profileId={profile.id}
+            username={profile.username}
+            displayName={profile.display_name || profile.username}
+            isBusiness={profile.account_type === "business"}
+            hasAvatar={!!profile.avatar_url}
+            hasBio={!!profile.bio?.trim()}
+            hasLinks={
+              !!profile.website_url?.trim() ||
+              Object.values(profile.social_links ?? {}).some((v) => typeof v === "string" && v.trim() !== "")
+            }
+            hasContent={ownerHasContent}
+            hasBooking={widgets.some((w) => w.catalog.slug === "calendar")}
+          />
+        )}
         <ProfileSections
           order={resolveSectionOrder(profile)}
           isOwner={isOwner}

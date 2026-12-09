@@ -129,7 +129,9 @@ export default async function RootLayout({
     cookies(),
   ]);
   const initialUserId = claimsData?.claims?.sub ?? null;
-  const initialSidebarCollapsed = cookieStore.get(SIDEBAR_COLLAPSED_COOKIE)?.value === "1";
+  // null = the user never chose (a new account): the sidebar starts open.
+  const sidebarCookie = cookieStore.get(SIDEBAR_COLLAPSED_COOKIE)?.value;
+  const initialSidebarCollapsed = sidebarCookie === undefined ? null : sidebarCookie === "1";
 
   let initialProfile: Profile | null = null;
   let initialEntitlements: PlanEntitlements | undefined;

@@ -23,9 +23,11 @@ interface ShareMenuProps {
   triggerClassName?: string;
   /** Replaces the default trigger content (icon + label). */
   triggerContent?: ReactNode;
+  /** Called when the link was actually shared (native share, copy or QR). */
+  onShared?: () => void;
 }
 
-export function ShareMenu({ url, title, size = "sm", triggerClassName, triggerContent }: ShareMenuProps) {
+export function ShareMenu({ url, title, size = "sm", triggerClassName, triggerContent, onShared }: ShareMenuProps) {
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
@@ -45,6 +47,7 @@ export function ShareMenu({ url, title, size = "sm", triggerClassName, triggerCo
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopied(true);
+      onShared?.();
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard unavailable
@@ -54,6 +57,7 @@ export function ShareMenu({ url, title, size = "sm", triggerClassName, triggerCo
   const nativeShare = async () => {
     try {
       await navigator.share({ url: fullUrl, title });
+      onShared?.();
     } catch {
       // User cancelled
     }
@@ -91,7 +95,7 @@ export function ShareMenu({ url, title, size = "sm", triggerClassName, triggerCo
             {copied ? t.share.copied : t.share.copyLink}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setQrOpen(true)}>
+          <DropdownMenuItem onClick={() => { setQrOpen(true); onShared?.(); }}>
             <QrCode className="h-4 w-4" />
             {t.share.qrCode}
           </DropdownMenuItem>

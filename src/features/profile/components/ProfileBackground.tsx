@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ShareMenu } from "@/features/spaces/components/ShareMenu";
 import { ProfileStylePicker } from "./ProfileStylePicker";
+import { markProfileShared, useOwnerAction } from "../ownerActions";
 import { uploadBackground, removeBackgroundFiles } from "../storage";
 import { updateBackground, updateBackgroundPosition } from "../actions/update-background";
 import type { Profile } from "@/lib/types";
@@ -71,6 +72,7 @@ export function ProfileBackground({
   const [savedPosition, setSavedPosition] = useState(initPos); // last saved state
 
   const [editInfoOpen, setEditInfoOpen] = useState(false);
+  useOwnerAction("editInfo", () => setEditInfoOpen(true), isOwner);
 
   // Live style from ProfileStyleRoot: picker changes apply to the whole page
   // instantly and are persisted in the background (debounced, ordered, with
@@ -514,6 +516,7 @@ export function ProfileBackground({
                 title={`${displayName} on Nandzz`}
                 triggerClassName="flex items-center gap-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border/60 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:border-violet-500/50 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
                 triggerContent={<><Share2 className="h-3.5 w-3.5" />{t.share.share}</>}
+                onShared={() => markProfileShared(profileId)}
               />
             </div>
           )}

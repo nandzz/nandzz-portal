@@ -30,8 +30,8 @@ function persistCollapsed(value: boolean) {
 }
 
 interface AppChromeProps {
-  /** Saved preference, read server-side from the cookie. */
-  initialCollapsed: boolean;
+  /** Saved preference, read server-side from the cookie; null = never chosen. */
+  initialCollapsed: boolean | null;
   children: React.ReactNode;
 }
 
@@ -41,8 +41,13 @@ export function AppChrome({ initialCollapsed, children }: AppChromeProps) {
   const onProfilePage = isProfilePage(pathname);
   // Profile pages start on the rail (full-width profile); everywhere else
   // starts on the saved preference — both known at render, so no flip.
-  const preference = useRef(initialCollapsed);
-  const [collapsed, setCollapsed] = useState(onProfilePage || initialCollapsed);
+  // Until the user picks a preference (a new account) the sidebar stays open
+  // everywhere, profile included, so they discover the menu.
+  const preference = useRef(initialCollapsed ?? false);
+  const hasPreference = useRef(initialCollapsed !== null);
+  const [collapsed, setCollapsed] = useState(
+    (onProfilePage && initialCollapsed !== null) || !!initialCollapsed,
+  );
   const { profilePreview, setProfilePreview } = useChrome();
 
   // The public booking widget is a self-contained, branded page: it renders its
@@ -71,6 +76,7 @@ export function AppChrome({ initialCollapsed, children }: AppChromeProps) {
     if (legacy === null) return;
     window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     preference.current = legacy === "true";
+    hasPreference.current = true;
     persistCollapsed(preference.current);
     if (!isProfilePage(window.location.pathname)) setCollapsed(preference.current);
   }, []);
@@ -81,7 +87,7 @@ export function AppChrome({ initialCollapsed, children }: AppChromeProps) {
   useEffect(() => {
     if (wasProfile.current === onProfilePage) return;
     wasProfile.current = onProfilePage;
-    setCollapsed(onProfilePage || preference.current);
+    setCollapsed((onProfilePage && hasPreference.current) || preference.current);
   }, [onProfilePage]);
 
   const handleToggleCollapsed = useCallback(() => {
@@ -89,9 +95,11 @@ export function AppChrome({ initialCollapsed, children }: AppChromeProps) {
       const next = !prev;
       // Persist the preference only on normal pages. On a profile page the
       // collapse is an ephemeral default, so toggling it back open doesn't
-      // change the saved preference used elsewhere.
-      if (!isProfilePage(pathname)) {
+      // change the saved preference used elsewhere — except a user's very first
+      // choice, which becomes their preference wherever it's made.
+      if (!isProfilePage(pathname) || !hasPreference.current) {
         preference.current = next;
+        hasPreference.current = true;
         persistCollapsed(next);
       }
       return next;

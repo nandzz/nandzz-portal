@@ -18,6 +18,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useProfileStyle } from "@/contexts/ProfileStyleContext";
 import { useChrome } from "@/contexts/ChromeContext";
 import { ShareMenu } from "@/features/spaces/components/ShareMenu";
+import { markProfileShared, useOwnerAction } from "../ownerActions";
 import {
   BANNER_OFFSET,
   CARD_OFFSET,
@@ -86,6 +87,7 @@ export function ProfileHeader({ profile, isOwner, widgets = [], buttonColor: but
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState("");
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  useOwnerAction("avatar", () => avatarInputRef.current?.click(), !!isOwner);
 
   // Re-sync with server props (e.g. after router.refresh reads freshly-revalidated data).
   // Prop-sync effect, unchanged from the pre-migration implementation.
@@ -174,6 +176,7 @@ export function ProfileHeader({ profile, isOwner, widgets = [], buttonColor: but
             : "border-border/70 bg-background/60 text-foreground/75 hover:bg-background hover:text-foreground"
         }`}
         triggerContent={<Share2 className="h-4 w-4" aria-label={t.share.share} />}
+        onShared={isOwner ? () => markProfileShared(profile.id) : undefined}
       />
     );
 

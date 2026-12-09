@@ -242,20 +242,26 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           <div className="flex flex-col gap-2">
             {/* Name + picture on the left, bell on the right */}
             <div className="flex items-center gap-2.5">
-              <Avatar className="h-9 w-9 shrink-0">
-                <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.display_name || username || "User avatar"} />
-                <AvatarFallback className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-300 text-sm font-medium">
-                  {profile?.display_name?.[0]?.toUpperCase() || "U"}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium leading-none truncate">
-                  {profile?.display_name || username || "User"}
-                </p>
-                {username && (
-                  <p className="text-xs text-muted-foreground mt-1 truncate">@{username}</p>
-                )}
-              </div>
+              <Link
+                href={username ? `/${username}` : "/dashboard/settings"}
+                title={profile?.display_name || username || "Profile"}
+                className="-m-1.5 flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1.5 transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Avatar className="h-9 w-9 shrink-0">
+                  <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.display_name || username || "User avatar"} />
+                  <AvatarFallback className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-300 text-sm font-medium">
+                    {profile?.display_name?.[0]?.toUpperCase() || "U"}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium leading-none truncate">
+                    {profile?.display_name || username || "User"}
+                  </p>
+                  {username && (
+                    <p className="text-xs text-muted-foreground mt-1 truncate">@{username}</p>
+                  )}
+                </div>
+              </Link>
               {userId && (
                 <div className="flex items-center gap-0.5 shrink-0">
                   <NotificationBell userId={userId} />

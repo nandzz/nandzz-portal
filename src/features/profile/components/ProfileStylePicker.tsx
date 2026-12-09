@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnerAction } from "../ownerActions";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -428,6 +429,10 @@ export function ProfileStylePicker({
   const { entitlements } = useAuth();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("page");
+  useOwnerAction("style", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setOpen(true);
+  });
   const rootRef = useRef<HTMLDivElement>(null);
   // Phones get a bottom sheet (Base UI handles its dismissal); larger screens
   // keep the anchored popover.
