@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { sendPasswordResetEmail } from "../auth";
 import { mapAuthError } from "../error-messages";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export function ForgotPasswordForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const { t } = useLanguage();
+  const linkExpired = useSearchParams().get("error") === "link_expired";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +66,11 @@ export function ForgotPasswordForm() {
           </div>
         ) : (
           <>
+            {linkExpired && (
+              <div className="mb-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-4 py-3">
+                <p className="text-sm text-amber-800 dark:text-amber-300">{t.passwordForm.linkExpired}</p>
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">{t.passwordForm.email}</Label>

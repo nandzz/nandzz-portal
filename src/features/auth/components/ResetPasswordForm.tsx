@@ -22,7 +22,7 @@ export function ResetPasswordForm() {
   useEffect(() => {
     hasActiveSession().then((active) => {
       if (!active) {
-        router.replace("/login");
+        router.replace("/forgot-password?error=link_expired");
       } else {
         setSessionReady(true);
       }

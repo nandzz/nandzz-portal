@@ -674,6 +674,7 @@ export const ja: Translations = {
     rememberPassword: "パスワードを覚えていますか？",
     login: "ログイン",
     email: "メールアドレス",
+    linkExpired: "このリセットリンクは期限切れか、すでに使用されています。新しいリンクを受け取るにはメールアドレスを入力してください。",
   },
   collectionsDetail: {
     allCollections: "すべてのコレクション",

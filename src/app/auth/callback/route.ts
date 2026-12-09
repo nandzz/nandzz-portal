@@ -62,5 +62,12 @@ export async function GET(request: Request) {
     return NextResponse.redirect(claimUrl.toString());
   }
 
+  // A failed password-reset link (expired, already used, or opened in a browser
+  // without the PKCE verifier) goes back to the forgot-password form with an
+  // explanation, not to a silent /login.
+  if (next === "/auth/reset-password" || next.startsWith("/auth/reset-password?")) {
+    return NextResponse.redirect(`${base}/forgot-password?error=link_expired`);
+  }
+
   return NextResponse.redirect(`${base}/login?error=auth`);
 }

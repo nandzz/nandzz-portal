@@ -826,6 +826,7 @@ export type Translations = {
     passwordUpdated: string;
     passwordMinLength: string;
     passwordMismatch: string;
+    linkExpired: string;
     forgotTitle: string;
     forgotDesc: string;
     sending: string;

@@ -674,6 +674,7 @@ export const de: Translations = {
     rememberPassword: "Passwort noch parat?",
     login: "Anmelden",
     email: "E-Mail",
+    linkExpired: "Dieser Link zum Zurücksetzen ist abgelaufen oder wurde bereits verwendet. Gib deine E-Mail ein, um einen neuen zu erhalten.",
   },
   collectionsDetail: {
     allCollections: "Alle Sammlungen",

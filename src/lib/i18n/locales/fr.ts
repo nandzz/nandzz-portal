@@ -674,6 +674,7 @@ export const fr: Translations = {
     rememberPassword: "Vous vous souvenez de votre mot de passe ?",
     login: "Connexion",
     email: "E-mail",
+    linkExpired: "Ce lien de réinitialisation a expiré ou a déjà été utilisé. Saisissez votre e-mail pour en recevoir un nouveau.",
   },
   collectionsDetail: {
     allCollections: "Toutes les Collections",
