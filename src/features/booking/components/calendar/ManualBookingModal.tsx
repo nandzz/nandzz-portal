@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -30,6 +30,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog } from "@/components/ui/dialog";
 import { MonthCalendar, CalendarSkeleton } from "./MonthCalendar";
 import type { CustomerSummary } from "./WidgetCustomers";
+import { matchCustomers, useOwnerCustomers } from "./clientSearch";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 // Owner-side "book on behalf of a client" flow, rendered in a modal from the
@@ -101,8 +102,7 @@ export function ManualBookingModal({
   const [calendarOpen, setCalendarOpen] = useState(true);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", notes: "" });
-  // Existing-client picker (details step). `null` ⇒ not loaded yet.
-  const [customers, setCustomers] = useState<CustomerSummary[] | null>(null);
+  // Existing-client picker (details step).
   const [clientQuery, setClientQuery] = useState("");
   const [pickedClient, setPickedClient] = useState<CustomerSummary | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -306,36 +306,11 @@ export function ManualBookingModal({
 
   // Lazily load this location's clients the first time the details step opens.
   // A failure just hides the picker — the owner can still type a new client.
-  useEffect(() => {
-    if (step !== "details" || customers !== null) return;
-    let cancelled = false;
-    const qs = new URLSearchParams({ view: "customers", loc: locationId ?? "" });
-    fetch(`/api/widgets/${instanceId}/dashboard?${qs.toString()}`)
-      .then((res) => (res.ok ? res.json() : { customers: [] }))
-      .then((data: { customers?: CustomerSummary[] }) => {
-        if (!cancelled) setCustomers(data.customers ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setCustomers([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [step, customers, instanceId, locationId]);
-
-  const clientMatches = useMemo(() => {
-    const q = clientQuery.trim().toLowerCase();
-    if (!q || !customers) return [];
-    const digits = q.replace(/\D/g, "");
-    return customers
-      .filter(
-        (c) =>
-          c.name.toLowerCase().includes(q) ||
-          c.email.toLowerCase().includes(q) ||
-          (digits.length >= 3 && (c.phone ?? "").replace(/\D/g, "").includes(digits))
-      )
-      .slice(0, CLIENT_MATCH_LIMIT);
-  }, [customers, clientQuery]);
+  const customers = useOwnerCustomers(instanceId, locationId, step === "details");
+  const clientMatches = useMemo(
+    () => matchCustomers(customers, clientQuery, CLIENT_MATCH_LIMIT),
+    [customers, clientQuery]
+  );
 
   function pickClient(c: CustomerSummary) {
     setPickedClient(c);

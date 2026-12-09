@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -8,6 +8,7 @@ import {
   FileText,
   Loader2,
   RotateCcw,
+  UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -20,6 +21,8 @@ import {
 import { BOOKING_ERROR_KEYS } from "@/features/booking/domain/booking-errors";
 import { Dialog } from "@/components/ui/dialog";
 import { MonthCalendar, CalendarSkeleton } from "../MonthCalendar";
+import type { CustomerSummary } from "../WidgetCustomers";
+import { matchCustomers, useOwnerCustomers } from "../clientSearch";
 
 // Opened from the Today tab when a client calls: pick a service (+ optionally
 // a staff member) and see the free times up to six months ahead — the next
@@ -32,6 +35,8 @@ import { MonthCalendar, CalendarSkeleton } from "../MonthCalendar";
 const WINDOW_MONTHS = 6;
 const CHUNK_DAYS = 60;
 const STRIP_DAYS = 14;
+// Fixed cap so the client suggestions never need to scroll.
+const CLIENT_MATCH_LIMIT = 5;
 
 export type AvailabilityScope = {
   instanceId: string;
@@ -82,6 +87,9 @@ function AvailabilityBody({ scope }: { scope: AvailabilityScope }) {
   const [pickedSlot, setPickedSlot] = useState<Slot | null>(null);
   // Bumped after a booking so the booked time drops out of the free slots.
   const [reload, setReload] = useState(0);
+  // The owner's existing clients, for the Cliente search. Loaded as the modal
+  // opens (the caller is on the line) and refreshed after each booking.
+  const customers = useOwnerCustomers(instanceId, locationId, true, reload);
   const service = services.find((s) => s.id === serviceId) ?? null;
   const eligibleStaff = useMemo(
     () => (service ? eligibleStaffForServices(staff, [service]) : []),
@@ -508,6 +516,7 @@ function AvailabilityBody({ scope }: { scope: AvailabilityScope }) {
             staffName={staff.find((m) => m.id === staffId)?.name ?? null}
             slot={pickedSlot}
             slotLabel={`${label(fmt.key.format(new Date(pickedSlot.start)))}, ${fmt.time.format(new Date(pickedSlot.start))}`}
+            customers={customers}
             onBooked={() => setReload((n) => n + 1)}
             onNewCall={() => setPickedSlot(null)}
           />
@@ -527,6 +536,7 @@ function DetailsPanel({
   staffId,
   slot,
   slotLabel,
+  customers,
   onBooked,
   onNewCall,
 }: {
@@ -538,6 +548,7 @@ function DetailsPanel({
   staffId: string;
   slot: Slot;
   slotLabel: string;
+  customers: CustomerSummary[] | null;
   onBooked: () => void;
   onNewCall: () => void;
 }) {
@@ -662,11 +673,18 @@ function DetailsPanel({
         </dl>
 
         <div className="grid gap-2">
-          <input
+          <ClientCombobox
             value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder={tt.callDraftCustomer}
-            aria-label={tt.callDraftCustomer}
+            customers={customers}
+            onType={(name) => setForm((f) => ({ ...f, name }))}
+            onPick={(c) =>
+              setForm((f) => ({
+                ...f,
+                name: c.name,
+                phone: c.phone ?? "",
+                email: c.email,
+              }))
+            }
             className={field}
           />
           <input
@@ -714,6 +732,136 @@ function DetailsPanel({
         </button>
       </section>
     </aside>
+  );
+}
+
+// The Cliente field: free text for a new client, and a combobox over the
+// owner's existing clients (name / phone / email). Picking one fills phone and
+// email too, so the booking rolls up under that same client (customers are
+// keyed by email, else phone — see widget_customers_summary).
+function ClientCombobox({
+  value,
+  customers,
+  onType,
+  onPick,
+  className,
+}: {
+  value: string;
+  customers: CustomerSummary[] | null;
+  onType: (name: string) => void;
+  onPick: (c: CustomerSummary) => void;
+  className: string;
+}) {
+  const { t } = useLanguage();
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+
+  const matches = useMemo(
+    () =>
+      // Hide the list once the field holds exactly the picked client.
+      picked && value === picked
+        ? []
+        : matchCustomers(customers, value, CLIENT_MATCH_LIMIT),
+    [customers, value, picked],
+  );
+  const expanded = open && matches.length > 0;
+  const activeIndex = Math.min(active, matches.length - 1);
+
+  function pick(c: CustomerSummary) {
+    setPicked(c.name);
+    setOpen(false);
+    onPick(c);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      else if (matches.length) setActive((activeIndex + 1) % matches.length);
+    } else if (e.key === "ArrowUp" && expanded) {
+      e.preventDefault();
+      setActive((activeIndex - 1 + matches.length) % matches.length);
+    } else if (e.key === "Enter" && expanded) {
+      e.preventDefault();
+      pick(matches[activeIndex]);
+    } else if (e.key === "Escape" && expanded) {
+      // Close the list without closing the dialog.
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="relative">
+      <input
+        value={value}
+        onChange={(e) => {
+          onType(e.target.value);
+          setPicked(null);
+          setActive(0);
+          setOpen(true);
+        }}
+        onKeyDown={onKeyDown}
+        onBlur={() => setOpen(false)}
+        placeholder={t.bookingToday.callDraftCustomer}
+        aria-label={t.bookingToday.callDraftCustomer}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={listId}
+        aria-activedescendant={
+          expanded ? `${listId}-${matches[activeIndex].id}` : undefined
+        }
+        autoComplete="off"
+        className={cn(className, picked && value === picked && "pr-9")}
+      />
+      {picked && value === picked && (
+        <UserRound
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-600 dark:text-emerald-400"
+          aria-label={t.booking.manualExistingClientLabel}
+        />
+      )}
+      {expanded && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={t.booking.manualExistingClientLabel}
+          className="absolute inset-x-0 top-full z-20 mt-1 divide-y divide-border/70 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg"
+        >
+          {matches.map((c, i) => (
+            <li
+              key={c.id}
+              id={`${listId}-${c.id}`}
+              role="option"
+              aria-selected={i === activeIndex}
+              // mousedown, not click: keeps focus in the input (no blur race).
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(c);
+              }}
+              onMouseEnter={() => setActive(i)}
+              className={cn(
+                "flex cursor-pointer items-center gap-3 px-3 py-2",
+                i === activeIndex && "bg-muted",
+              )}
+            >
+              <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">
+                  {c.name}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {[c.phone, c.email].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
