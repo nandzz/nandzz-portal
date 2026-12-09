@@ -49,6 +49,18 @@ describe("claimSignupProfile", () => {
     expect(rpcName).toBeNull();
   });
 
+  it("flags a reserved username separately", async () => {
+    const res = await claimSignupProfile({ username: "dashboard", displayName: null });
+    expect(res).toEqual({ ok: false, error: "RESERVED_USERNAME" });
+    expect(rpcName).toBeNull();
+  });
+
+  it("blames the display name, not the username, when the name is too long", async () => {
+    const res = await claimSignupProfile({ username: "johndoe", displayName: "x".repeat(51) });
+    expect(res).toEqual({ ok: false, error: "INVALID_DISPLAY_NAME" });
+    expect(rpcName).toBeNull();
+  });
+
   it("returns UNAUTHENTICATED without a user", async () => {
     mockUser = null;
     const res = await claimSignupProfile({

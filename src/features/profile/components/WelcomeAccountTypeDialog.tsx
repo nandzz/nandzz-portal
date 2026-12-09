@@ -12,10 +12,9 @@ const BecomeBusinessDialog = dynamic(() =>
   import("./BecomeBusinessDialog").then((m) => m.BecomeBusinessDialog),
 );
 
-// Shown once, right after a home-page signup lands on the new profile: asks
-// whether the account is for a business and, if so, goes straight into the
-// switch (category + address). Everyone is personal by default, so "client"
-// just closes it.
+// Fallback only: signup asks client-or-business itself. Shown once on the new
+// profile when a business signup's switch (category + address) failed, so the
+// owner can retry. "Client" just closes it.
 export function WelcomeAccountTypeDialog() {
   const { t } = useLanguage();
   const { userId, profile } = useAuth();

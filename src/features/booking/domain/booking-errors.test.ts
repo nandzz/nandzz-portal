@@ -12,6 +12,11 @@ describe("mapBookingError", () => {
     }
   });
 
+  it("maps the daily manual-email cap apart from the monthly cap", () => {
+    expect(mapBookingError("DAILY_MANUAL_EMAIL_LIMIT")).toEqual({ status: 429, code: "DAILY_MANUAL_EMAIL_LIMIT" });
+    expect(mapBookingError("BOOKING_LIMIT_REACHED")).toEqual({ status: 409, code: "BOOKING_LIMIT_REACHED" });
+  });
+
   it("falls back to a generic 500 for an unrecognized message", () => {
     expect(mapBookingError("something else went wrong")).toEqual({ status: 500, code: "GENERIC" });
   });

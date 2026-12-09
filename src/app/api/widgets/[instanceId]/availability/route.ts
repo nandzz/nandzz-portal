@@ -23,6 +23,10 @@ import {
 //   location_id  — the location subtree, when the instance uses locations.
 //   owner        — "1" from the owner's manual-booking modal: when the session
 //                  really is the owner, the minimum-notice rule is skipped.
+//   preview      — "1" from the owner's preview of their public booking page:
+//                  when the session really is the owner, slots are returned even
+//                  if booking is hidden or the plan lacks it (customer rules
+//                  still apply). Booking itself stays gated by create_booking_tx.
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ instanceId: string }> }
@@ -73,16 +77,20 @@ export async function GET(
   const isOwner =
     url.searchParams.get("owner") === "1" && (await isSessionOwner(instance.user_id as string));
 
+  const isPreview =
+    url.searchParams.get("preview") === "1" && (await isSessionOwner(instance.user_id as string));
+
   // Entitlement gate — the owner's plan must include widgets, else nothing bookable.
+  // The owner's preview skips it (and the enabled check): it only shows slots.
   const entitlements = await getUserEntitlements(instance.user_id as string);
   if (!entitlements.hasWidgets && isOwner) {
     return NextResponse.json({ error: "plan_required" }, { status: 402 });
   }
 
-  if (!instance.enabled) {
+  if (!instance.enabled && !isPreview) {
     return NextResponse.json({ error: "Booking unavailable" }, { status: 404 });
   }
-  if (!entitlements.hasWidgets) return NextResponse.json({ slots: [] });
+  if (!entitlements.hasWidgets && !isPreview) return NextResponse.json({ slots: [] });
 
   const config = normalizeCalendarConfig(instance.config);
 

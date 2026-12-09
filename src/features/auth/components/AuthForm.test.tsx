@@ -25,6 +25,16 @@ vi.mock("../actions/claim-signup-profile", () => ({
   claimSignupProfile: (...args: unknown[]) => mockClaim(...args),
 }));
 
+const mockCheck = vi.fn();
+vi.mock("../actions/check-username", () => ({
+  checkUsernameAvailability: (...args: unknown[]) => mockCheck(...args),
+}));
+
+const mockBecomeBusiness = vi.fn();
+vi.mock("@/features/profile/actions/become-business", () => ({
+  becomeBusiness: (...args: unknown[]) => mockBecomeBusiness(...args),
+}));
+
 // A fresh signup lands on its profile via a full-page navigation
 // (window.location.assign); stub it so we can assert on it in jsdom.
 const originalLocation = window.location;
@@ -51,6 +61,8 @@ beforeEach(() => {
   mockSignUp.mockResolvedValue({ error: null, hasSession: true });
   mockSignIn.mockResolvedValue({ error: null });
   mockClaim.mockResolvedValue({ ok: true });
+  mockCheck.mockResolvedValue("available");
+  mockBecomeBusiness.mockResolvedValue({ ok: true });
 });
 
 // Enter signup mode and create the account (email + password), landing on the
@@ -146,7 +158,9 @@ describe("AuthForm", () => {
           emailRedirectTo: expect.stringContaining("/auth/callback"),
         })
       );
-      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+      // Home signup asks "Do you have a business?" first.
+      expect(screen.getByRole("radio", { name: /^No/ })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: /^Yes/ })).toBeInTheDocument();
     });
 
     it("shows a server error and stays on the signup step when creation fails", async () => {
@@ -198,62 +212,158 @@ describe("AuthForm", () => {
     });
   });
 
-  describe("username validation (setup step)", () => {
-    // "must be" scopes this to the error copy (the username *hint* also mentions
-    // "2–30 characters").
-    const invalid = /must be 2.30 characters/i;
+  describe("profile step (setup)", () => {
+    const pickClient = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole("radio", { name: /^No/ }));
+    const submit = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole("button", { name: /Create my/i }));
 
-    it("rejects a username that is too short (< 2 chars)", async () => {
+    it("asks whether they have a business before anything else", async () => {
       const user = userEvent.setup();
       render(<AuthForm />);
       await reachUsernameStep(user);
 
-      await user.type(screen.getByLabelText(/username/i), "a");
-      await user.click(screen.getByRole("button", { name: "Get started" }));
-      expect(await screen.findByText(invalid)).toBeInTheDocument();
-      expect(mockClaim).not.toHaveBeenCalled();
+      // Only the question: no fields and no "Create my account" that would
+      // read as a default "No".
+      expect(screen.queryByLabelText("Your name")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Create my/i })).not.toBeInTheDocument();
     });
 
-    it("rejects a username with invalid characters", async () => {
+    const openLinkEditor = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole("button", { name: "Change" }));
+
+    it("suggests the link from the name, shows it as a preview, and claims it", async () => {
       const user = userEvent.setup();
       render(<AuthForm />);
       await reachUsernameStep(user);
+      await pickClient(user);
 
-      await user.type(screen.getByLabelText(/username/i), "hello world!");
-      await user.click(screen.getByRole("button", { name: "Get started" }));
-      expect(await screen.findByText(invalid)).toBeInTheDocument();
-      expect(mockClaim).not.toHaveBeenCalled();
-    });
-
-    it("claims a valid username (lowercased + trimmed) and navigates to the profile", async () => {
-      const user = userEvent.setup();
-      render(<AuthForm />);
-      await reachUsernameStep(user);
-
-      await user.type(screen.getByLabelText(/username/i), "  ValidUser-123  ");
-      await user.click(screen.getByRole("button", { name: "Get started" }));
+      await user.type(screen.getByLabelText("Your name"), "María Rossi");
+      // The link is a preview line, not a second field to fill in.
+      expect(screen.getByText("nandzz.com/maria-rossi")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Your link")).not.toBeInTheDocument();
+      await submit(user);
 
       await waitFor(() =>
-        expect(mockClaim).toHaveBeenCalledWith(
-          expect.objectContaining({ username: "validuser-123" })
+        expect(mockClaim).toHaveBeenCalledWith({ username: "maria-rossi", displayName: "María Rossi" })
+      );
+      await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith("/maria-rossi"));
+      expect(mockBecomeBusiness).not.toHaveBeenCalled();
+    });
+
+    it("opens the link as a field on Change and cleans it as it is typed", async () => {
+      const user = userEvent.setup();
+      render(<AuthForm />);
+      await reachUsernameStep(user);
+      await pickClient(user);
+
+      await user.type(screen.getByLabelText("Your name"), "John");
+      await openLinkEditor(user);
+      const link = screen.getByLabelText("Your link");
+      await user.clear(link);
+      await user.type(link, "Hello World!");
+      expect(link).toHaveValue("hello-world");
+    });
+
+    it("picks a free variant when the suggested link is taken", async () => {
+      mockCheck.mockImplementation(async (u: string) => (u === "john-doe" ? "taken" : "available"));
+      const user = userEvent.setup();
+      render(<AuthForm />);
+      await reachUsernameStep(user);
+      await pickClient(user);
+
+      await user.type(screen.getByLabelText("Your name"), "John Doe");
+      expect(await screen.findByText("nandzz.com/john-doe-2")).toBeInTheDocument();
+    });
+
+    it("puts each error under its own field", async () => {
+      const user = userEvent.setup();
+      render(<AuthForm />);
+      await reachUsernameStep(user);
+      await pickClient(user);
+
+      await submit(user);
+
+      expect(screen.getByLabelText("Your name")).toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByLabelText("Your name")).toHaveAccessibleDescription("Please enter a name.");
+      // An empty link can't be submitted either: it opens as a field with its own error.
+      expect(screen.getByLabelText("Your link")).toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByLabelText("Your link")).toHaveAccessibleDescription(/Use 2.30 characters/);
+      expect(mockClaim).not.toHaveBeenCalled();
+    });
+
+    it("flags a reserved link", async () => {
+      const user = userEvent.setup();
+      render(<AuthForm />);
+      await reachUsernameStep(user);
+      await pickClient(user);
+
+      await user.type(screen.getByLabelText("Your name"), "Dashboard");
+      expect(await screen.findByText(/reserved/i)).toBeInTheDocument();
+      expect(screen.getByLabelText("Your link")).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("shows a taken link under the link field once they typed it", async () => {
+      mockCheck.mockResolvedValue("taken");
+      const user = userEvent.setup();
+      render(<AuthForm />);
+      await reachUsernameStep(user);
+      await pickClient(user);
+
+      await user.type(screen.getByLabelText("Your name"), "John");
+      await openLinkEditor(user);
+      const link = screen.getByLabelText("Your link");
+      await user.clear(link);
+      await user.type(link, "johndoe");
+      expect(await screen.findByText(/already taken/i)).toBeInTheDocument();
+      expect(link).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("maps a too-long display name from the server to the name field", async () => {
+      mockClaim.mockResolvedValue({ ok: false, error: "INVALID_DISPLAY_NAME" });
+      const user = userEvent.setup();
+      render(<AuthForm />);
+      await reachUsernameStep(user);
+      await pickClient(user);
+
+      await user.type(screen.getByLabelText("Your name"), "John Doe");
+      await submit(user);
+      await waitFor(() =>
+        expect(screen.getByLabelText("Your name")).toHaveAccessibleDescription(
+          "Keep it under 50 characters."
         )
       );
-      await waitFor(() =>
-        expect(window.location.assign).toHaveBeenCalledWith("/validuser-123")
-      );
+      expect(screen.queryByLabelText("Your link")).not.toBeInTheDocument();
     });
 
-    it("surfaces a taken username", async () => {
-      mockClaim.mockResolvedValue({ ok: false, error: "USERNAME_TAKEN" });
+    it("asks a business for its category and address", async () => {
       const user = userEvent.setup();
       render(<AuthForm />);
       await reachUsernameStep(user);
+      await user.click(screen.getByRole("radio", { name: /^Yes/ }));
 
-      await user.type(screen.getByLabelText(/username/i), "johndoe");
-      await user.click(screen.getByRole("button", { name: "Get started" }));
+      expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+      await user.type(screen.getByLabelText("Business name"), "Salone Bella");
+      await user.click(screen.getByRole("button", { name: "Create my business page" }));
 
-      expect(await screen.findByText(/already taken/i)).toBeInTheDocument();
-      expect(mockPush).not.toHaveBeenCalled();
+      expect(await screen.findByText("Pick a category.")).toBeInTheDocument();
+      expect(screen.getByText("Pick your address from the suggestions.")).toBeInTheDocument();
+      expect(mockClaim).not.toHaveBeenCalled();
+    });
+
+    it("skips the client/business choice inside an embedded flow (booking)", async () => {
+      const onSuccess = vi.fn();
+      const user = userEvent.setup();
+      render(<AuthForm variant="embedded" defaultMode="setup" onSuccess={onSuccess} initialDisplayName="John Doe" />);
+
+      expect(screen.queryByRole("radio", { name: /^No/ })).not.toBeInTheDocument();
+      expect(screen.getByText("nandzz.com/john-doe")).toBeInTheDocument();
+      await submit(user);
+      await waitFor(() =>
+        expect(onSuccess).toHaveBeenCalledWith(
+          expect.objectContaining({ mode: "signup", displayName: "John Doe" })
+        )
+      );
     });
   });
 

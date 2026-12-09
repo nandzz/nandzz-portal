@@ -1,7 +1,7 @@
-// One-shot marker that a home-page signup just finished: set right before the
-// full-page redirect to the new profile, consumed by the welcome dialog that
-// asks whether the account is for a business. Booking signups (embedded auth)
-// never set it — they're clients mid-booking and must not be interrupted.
+// One-shot marker consumed by the welcome dialog that offers the switch to a
+// business account. Signup now asks client-or-business up front, so this is
+// only set when a business signup created the profile but the business flip
+// (category + address) failed: the dialog lets them retry on their new page.
 const WELCOME_KEY = "nandzz:welcome-account-type";
 
 export function markWelcomePending() {

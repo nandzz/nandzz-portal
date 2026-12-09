@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { isReservedUsername } from "@/lib/layout/appShell";
 import { claimSignupProfileSchema } from "../schemas";
 import { acceptCurrentTerms } from "@/features/legal/actions/accept-terms";
 
@@ -8,7 +9,13 @@ export type ClaimSignupProfileResult =
   | { ok: true }
   | {
       ok: false;
-      error: "UNAUTHENTICATED" | "INVALID_USERNAME" | "USERNAME_TAKEN" | "FAILED";
+      error:
+        | "UNAUTHENTICATED"
+        | "INVALID_USERNAME"
+        | "RESERVED_USERNAME"
+        | "USERNAME_TAKEN"
+        | "INVALID_DISPLAY_NAME"
+        | "FAILED";
       message?: string;
     };
 
@@ -24,9 +31,20 @@ export async function claimSignupProfile(input: {
   username: string;
   displayName: string | null;
 }): Promise<ClaimSignupProfileResult> {
-  const parsed = claimSignupProfileSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "INVALID_USERNAME" };
-  const { username, displayName } = parsed.data;
+  // Validate each field on its own so the form can point at the one to fix
+  // (a too-long display name used to come back as "invalid username").
+  const { shape } = claimSignupProfileSchema;
+  const parsedName = shape.displayName.safeParse(input.displayName);
+  if (!parsedName.success) return { ok: false, error: "INVALID_DISPLAY_NAME" };
+  const parsedUsername = shape.username.safeParse(input.username);
+  if (!parsedUsername.success) {
+    return {
+      ok: false,
+      error: isReservedUsername(String(input.username ?? "")) ? "RESERVED_USERNAME" : "INVALID_USERNAME",
+    };
+  }
+  const username = parsedUsername.data;
+  const displayName = parsedName.data;
 
   const supabase = await createClient();
   const {

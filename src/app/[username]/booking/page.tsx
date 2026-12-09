@@ -5,7 +5,8 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { fetchPublicProfile, getIsDemoProfile, redirectFromPreviousUsername } from "@/features/profile/server";
-import { getPublicCalendar, isBookingLimitReached } from "@/features/booking/server";
+import { getPublicCalendar, getOrCreateOwnerCalendar, isBookingLimitReached } from "@/features/booking/server";
+import { isSessionOwner } from "@/features/booking/data/session-owner";
 import { BookingLimitReached } from "@/features/booking/components/BookingLimitReached";
 import { normalizeCalendarConfig } from "@/features/booking/domain/calendar";
 import { currencySymbol } from "@/features/booking/domain/messages";
@@ -13,6 +14,7 @@ import { isWhatsAppReminderLive } from "@/features/booking/domain/whatsapp-remin
 import { renderWidgetIcon, CalendarBookingFlow } from "@/features/booking";
 import { ShareMenu } from "@/features/spaces";
 import { BackButton } from "@/components/ui/BackButton";
+import { Eye } from "lucide-react";
 import type { Profile } from "@/lib/types";
 import { getServerTranslations } from "@/lib/i18n/server";
 import type { Translations } from "@/lib/i18n/translations";
@@ -84,16 +86,23 @@ export default async function WidgetPage({
     getIsDemoProfile(username),
   ]);
 
-  // Not found unless the profile exists and the widget is live (enabled + entitled).
+  // Not found unless the profile exists and the widget is live (enabled + entitled)
+  // — except for the owner, who gets a preview of the page before it goes live.
   if (!profile) await redirectFromPreviousUsername(username, "/booking");
-  if (!profile || !widget) notFound();
+  if (!profile) notFound();
+  const preview =
+    !widget && profile.account_type === "business" && (await isSessionOwner(profile.id))
+      ? await getOrCreateOwnerCalendar(profile.id)
+      : null;
+  const shown = widget ?? preview;
+  if (!shown) notFound();
 
   // Plan's monthly booking cap reached → the link shows a WhatsApp contact card.
-  const limitReached = await isBookingLimitReached(profile.id);
+  const limitReached = preview ? false : await isBookingLimitReached(profile.id);
 
   const displayName = profile.display_name || profile.username;
-  const heading = widgetHeading(t, widget.catalog.slug, widget.catalog.name, displayName);
-  const config = normalizeCalendarConfig(widget.config);
+  const heading = widgetHeading(t, shown.catalog.slug, shown.catalog.name, displayName);
+  const config = normalizeCalendarConfig(shown.config);
 
   const initial = displayName[0]?.toUpperCase() ?? "?";
 
@@ -108,9 +117,29 @@ export default async function WidgetPage({
       {/* Floating controls — back (left) and share (right), no app chrome. */}
       <div className="mx-auto flex max-w-lg items-center justify-between px-4 pt-5">
         <BackButton />
-        {/* Share (link + QR) is public — any visitor can pass the widget along. */}
-        <ShareMenu url={`/${username}/booking`} title={heading} size="md" />
+        {/* Share (link + QR) is public — any visitor can pass the widget along.
+            Hidden in the owner's preview: the link 404s for everyone else. */}
+        {!preview && <ShareMenu url={`/${username}/booking`} title={heading} size="md" />}
       </div>
+
+      {preview && (
+        <div
+          role="note"
+          className="mx-auto mt-4 flex max-w-lg items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
+        >
+          <Eye className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>
+            <span className="font-semibold">{t.booking.previewBannerTitle}</span>{" "}
+            {preview.has_access ? t.booking.previewBannerHidden : t.booking.previewBannerNoPlan}{" "}
+            <Link
+              href={preview.has_access ? "/dashboard/booking/settings" : "/dashboard/subscription"}
+              className="font-medium underline underline-offset-2"
+            >
+              {preview.has_access ? t.booking.previewBannerHiddenCta : t.booking.planRequiredCta}
+            </Link>
+          </p>
+        </div>
+      )}
 
       {/* Branded hero — business avatar + name lead; the widget it hosts follows
           as a subtle pill. */}
@@ -135,8 +164,8 @@ export default async function WidgetPage({
         </Link>
         <h1 className="mt-4 text-2xl font-bold tracking-tight">{displayName}</h1>
         <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-          {renderWidgetIcon(widget.catalog.icon, "h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400")}
-          {widget.catalog.slug === "calendar" ? t.booking.calendarWidgetName : widget.catalog.name}
+          {renderWidgetIcon(shown.catalog.icon, "h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400")}
+          {shown.catalog.slug === "calendar" ? t.booking.calendarWidgetName : shown.catalog.name}
         </span>
       </header>
 
@@ -150,9 +179,9 @@ export default async function WidgetPage({
               whatsapp={profile.social_links?.whatsapp || config.whatsapp_contact_phone}
               profileHref={`/${username}`}
             />
-          ) : widget.catalog.slug === "calendar" ? (
+          ) : shown.catalog.slug === "calendar" ? (
             <CalendarBookingFlow
-              instanceId={widget.id}
+              instanceId={shown.id}
               locations={config.locations}
               services={config.services}
               categories={config.categories}
@@ -166,6 +195,7 @@ export default async function WidgetPage({
               offerWhatsAppReminder={whatsappLive && config.whatsapp_reminder}
               stickyActions
               isDemo={isDemo}
+              preview={!!preview}
             />
           ) : (
             <p className="py-12 text-center text-sm text-muted-foreground">

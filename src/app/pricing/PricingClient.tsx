@@ -71,7 +71,7 @@ export function PricingClient({
           <span className="text-violet-600">Every tool.</span>
         </h1>
         <p className="mt-5 text-lg text-muted-foreground max-w-md mx-auto">
-          Start free. Make the page yours with Starter, add Booking with Pro.
+          Start free with booking included. Make the page yours with Starter, go unlimited with Pro.
         </p>
       </section>
 

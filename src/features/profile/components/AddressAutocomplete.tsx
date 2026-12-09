@@ -12,6 +12,10 @@ import { useLanguage } from "@/contexts/LanguageContext";
 const PLACES_KEY = process.env.NEXT_PUBLIC_GOOGLE_PLACES_API_KEY;
 const AUTOCOMPLETE_URL = "https://places.googleapis.com/v1/places:autocomplete";
 const MIN_QUERY = 3;
+// Local dev can't reach Places (the key is referrer-restricted), so any typed
+// address counts as picked there, with placeholder coordinates (0, 0). Next
+// inlines NODE_ENV, so production builds drop this entirely.
+const DEV_ANY_ADDRESS = process.env.NODE_ENV === "development";
 const DEBOUNCE_MS = 300;
 
 type Suggestion = {
@@ -144,7 +148,9 @@ export function AddressAutocomplete({
     userTypedRef.current = true;
     selectSeqRef.current++;
     setQuery(text);
-    onChange(text.trim() ? { formatted: text } : null);
+    onChange(
+      text.trim() ? { formatted: text, ...(DEV_ANY_ADDRESS ? { lat: 0, lng: 0 } : {}) } : null
+    );
   };
 
   const handleClear = () => {

@@ -6,12 +6,15 @@ import { isReservedUsername } from "@/lib/layout/appShell";
 // the RPC. The username rule mirrors the client-side regex in SetupUsernamePage
 // (`^[a-z0-9_-]{2,30}$`); the DB (`claim_signup_profile`) remains the final
 // authority and still enforces uniqueness + its own validation.
+export const USERNAME_PATTERN = /^[a-z0-9_-]{2,30}$/;
+export const DISPLAY_NAME_MAX = 50;
+
 export const claimSignupProfileSchema = z.object({
   username: z
     .string()
-    .regex(/^[a-z0-9_-]{2,30}$/)
+    .regex(USERNAME_PATTERN)
     .refine((u) => !isReservedUsername(u)),
-  displayName: z.string().max(50).nullable(),
+  displayName: z.string().max(DISPLAY_NAME_MAX).nullable(),
 });
 
 export type ClaimSignupProfileInput = z.infer<typeof claimSignupProfileSchema>;

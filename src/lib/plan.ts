@@ -10,13 +10,13 @@ import type {
 // Hardcoded Free-plan fallback so gating stays correct even before the
 // `subscription_plans` catalog is seeded, or when a profile points at a slug
 // that has no matching (active) plan row. Mirrors the product spec:
-// 25 spaces, no widgets, no MCP, no analytics, no styling, Nandzz badge shown,
-// no Google review button.
+// 25 spaces, booking (capped at 20 customer bookings/month in the DB), no MCP,
+// no analytics, no styling, Nandzz badge shown, no Google review button.
 const FREE_FALLBACK: { name: string; entitlements: PlanEntitlements } = {
   name: "Free",
   entitlements: {
     spaceLimit: 25,
-    hasWidgets: false,
+    hasWidgets: true,
     hasMcp: false,
     hasAnalytics: false,
     hasStyling: false,

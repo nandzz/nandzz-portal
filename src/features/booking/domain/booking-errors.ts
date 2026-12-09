@@ -16,6 +16,7 @@ export const BOOKING_ERROR_STATUS: Record<string, number> = {
   SLOT_TAKEN: 409,
   SLOT_PAST: 409,
   BOOKING_LIMIT_REACHED: 409,
+  DAILY_MANUAL_EMAIL_LIMIT: 429,
 };
 
 // Keys into the `booking` namespace of Translations (src/lib/i18n/translations.ts).
@@ -31,6 +32,7 @@ export const BOOKING_ERROR_KEYS: Record<string, string> = {
   SLOT_TAKEN: "errorSlotTaken",
   SLOT_PAST: "errorSlotPast",
   BOOKING_LIMIT_REACHED: "errorLimitReached",
+  DAILY_MANUAL_EMAIL_LIMIT: "errorManualEmailLimit",
 };
 
 export function mapBookingError(message: string | undefined): { status: number; code: string } {

@@ -8,9 +8,9 @@ import {
   signUpWithEmail,
   signInWithGoogle,
 } from "../auth";
-import { claimSignupProfile } from "../actions/claim-signup-profile";
-import { clearPendingUsername, readPendingUsername } from "../lib/pending-username";
+import { SignupProfileForm } from "./SignupProfileForm";
 import { SignupLegalNotice } from "@/features/legal/components/SignupLegalNotice";
+import { clearPendingUsername, readPendingUsername } from "../lib/pending-username";
 import { mapAuthError } from "../error-messages";
 import { safeNextPath } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,6 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { MailCheck } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { markWelcomePending } from "@/lib/onboarding/welcomeFlag";
 
 function GoogleIcon() {
   return (
@@ -126,8 +125,6 @@ export function AuthForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState(initialDisplayName ?? "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   // Set when email-confirmation is on and signup returns no session: the form is
@@ -142,10 +139,6 @@ export function AuthForm({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser storage (unavailable during SSR)
     setPendingUsername(readPendingUsername());
   }, []);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- seed the username step from the claimed name
-    if (mode === "setup" && pendingUsername) setUsername((u) => u || pendingUsername);
-  }, [mode, pendingUsername]);
 
   // Coming back from the Google consent screen without signing in restores this
   // page from the back-forward cache exactly as it was left — mid-redirect,
@@ -178,7 +171,6 @@ export function AuthForm({
       return;
     }
     if (destination) {
-      if (result.mode === "signup") markWelcomePending();
       window.location.assign(destination);
       return;
     }
@@ -193,45 +185,6 @@ export function AuthForm({
     const { error } = await signInWithGoogle(googleTarget());
     if (error) {
       setError(mapAuthError(error.message, t));
-      setLoading(false);
-    }
-  };
-
-  // Completes an OAuth signup: claims the chosen username/profile, then reports
-  // success so an embedded caller can carry on (page mode navigates to `next`).
-  const handleSetup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    const trimmed = username.trim().toLowerCase();
-    if (!/^[a-z0-9_-]{2,30}$/.test(trimmed)) {
-      setError(t.setup.usernameInvalid);
-      setLoading(false);
-      return;
-    }
-    try {
-      const result = await claimSignupProfile({
-        username: trimmed,
-        displayName: displayName.trim() || null,
-      });
-      if (!result.ok) {
-        if (result.error === "USERNAME_TAKEN") setError(t.setup.usernameTaken);
-        else if (result.error === "INVALID_USERNAME") setError(t.setup.usernameInvalid);
-        else if (result.error === "UNAUTHENTICATED") setError(t.common.error);
-        // Never surface the raw server message; map to safe localized copy.
-        else setError(mapAuthError(result.message, t));
-        return;
-      }
-      clearPendingUsername();
-      // A fresh signup lands on the new user's own profile page; embedded callers
-      // (booking) ignore the destination and continue in place via onSuccess.
-      finishSuccess(
-        { mode: "signup", email, displayName: displayName.trim() },
-        `/${trimmed}`
-      );
-    } catch {
-      setError(t.common.error);
-    } finally {
       setLoading(false);
     }
   };
@@ -299,7 +252,7 @@ export function AuthForm({
   const description = confirmSent
     ? t.auth.checkEmailDesc.replace("{email}", email)
     : mode === "setup"
-    ? t.setup.desc
+    ? ""
     : subtitle ??
       (mode === "login" ? t.auth.loginDesc : t.auth.signupDesc);
 
@@ -307,48 +260,21 @@ export function AuthForm({
   // login/signup toggle — the visitor is already authenticated and only needs a
   // username to finish. The primary CTA label is overridable (`ctaLabel`) so it
   // can speak the caller's flow (e.g. "Continue booking").
+  // Client or business is asked only when nobody is waiting on the result
+  // (page mode = home signup). Embedded callers (booking) are clients mid-flow.
   const setupBody = (
-    <form onSubmit={handleSetup} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="setup-username">{t.setup.usernameLabel}</Label>
-        <Input
-          id="setup-username"
-          placeholder="johndoe"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          required
-          autoFocus
-          className="bg-muted/50 border-border/60 focus:border-violet-500/50 focus:bg-background transition-colors"
-        />
-        <p className="text-xs text-muted-foreground">{t.setup.usernameHint}</p>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="setup-displayName">
-          {t.setup.displayNameLabel}{" "}
-          <span className="text-muted-foreground font-normal">
-            {t.setup.displayNameOptional}
-          </span>
-        </Label>
-        <Input
-          id="setup-displayName"
-          placeholder="John Doe"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          className="bg-muted/50 border-border/60 focus:border-violet-500/50 focus:bg-background transition-colors"
-        />
-      </div>
-
-      {error && (
-        <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2">
-          <p className="text-sm text-destructive">{error}</p>
-        </div>
-      )}
-
-      <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? t.setup.settingUp : ctaLabel ?? t.setup.getStarted}
-      </Button>
-      <SignupLegalNotice />
-    </form>
+    <SignupProfileForm
+      askAccountType={!onSuccess}
+      initialDisplayName={initialDisplayName}
+      initialUsername={pendingUsername}
+      ctaLabel={ctaLabel}
+      onDone={({ username, displayName }) => {
+        clearPendingUsername();
+        // A fresh signup lands on the new user's own profile page; embedded
+        // callers (booking) ignore the destination and continue via onSuccess.
+        finishSuccess({ mode: "signup", email, displayName }, `/${username}`);
+      }}
+    />
   );
 
   // Shown after an email signup when confirmation is required: the account
@@ -527,7 +453,7 @@ export function AuthForm({
       <div className="w-full">
         <div className="mb-4 space-y-1">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
+          {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
         {confirmSent ? confirmBody : mode === "setup" ? setupBody : formBody}
       </div>
@@ -538,7 +464,7 @@ export function AuthForm({
     <div className="w-full">
       <div className="mb-8 space-y-2">
         <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">{title}</h1>
-        <p className="text-[15px] text-muted-foreground">{description}</p>
+        {description && <p className="text-[15px] text-muted-foreground">{description}</p>}
       </div>
       {confirmSent ? confirmBody : mode === "setup" ? setupBody : formBody}
     </div>

@@ -66,6 +66,9 @@ interface Props {
   // Admin-built demo page: services, days, times and staff are illustrative, so
   // every step carries a notice that they may not match the real business.
   isDemo?: boolean;
+  // The owner previewing their own page before it's live: slots load through
+  // the owner-only preview path and the final confirm is disabled.
+  preview?: boolean;
   initialServiceId?: string;
   onBooked?: (manageUrl: string) => void;
   // Rendered inside an iframe on the business's own website. Third-party
@@ -92,6 +95,7 @@ export function CalendarBookingFlow({
   offerWhatsAppReminder = false,
   stickyActions = false,
   isDemo = false,
+  preview = false,
   initialServiceId,
   onBooked,
   embedded = false,
@@ -408,6 +412,7 @@ export function CalendarBookingFlow({
       const staffParam = svcs.map((s) => `${s.id}:${staffMap[s.id] ?? ""}`).join(",");
       if (staffParam) params.set("staff", staffParam);
       if (location) params.set("location_id", location.id);
+      if (preview) params.set("preview", "1");
       const res = await fetch(`/api/widgets/${instanceId}/availability?${params.toString()}`);
       const data = await res.json();
       setSlots(res.ok ? data.slots ?? [] : []);
@@ -555,7 +560,7 @@ export function CalendarBookingFlow({
   }
 
   async function submit() {
-    if (selectedServices.length === 0 || !slot) return;
+    if (preview || selectedServices.length === 0 || !slot) return;
     // Email is optional: without one the customer just gets no confirmation /
     // reminder emails and keeps the manage link shown on the done step.
     if (!form.name.trim() || !form.phone.trim()) {
@@ -1188,9 +1193,14 @@ export function CalendarBookingFlow({
               <span>{t.booking.whatsappOptIn}</span>
             </label>
           )}
+          {preview && (
+            <p role="note" className="text-center text-xs text-muted-foreground">
+              {t.booking.previewConfirmDisabled}
+            </p>
+          )}
           <button
             onClick={submit}
-            disabled={submitting}
+            disabled={submitting || preview}
             className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

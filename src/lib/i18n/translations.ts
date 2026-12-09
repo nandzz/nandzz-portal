@@ -560,15 +560,30 @@ export type Translations = {
   };
   setup: {
     title: string;
-    desc: string;
-    usernameLabel: string;
-    usernameHint: string;
-    displayNameLabel: string;
-    displayNameOptional: string;
-    settingUp: string;
-    getStarted: string;
+    accountTypeLabel: string;
+    hasBusinessYes: string;
+    hasBusinessNo: string;
+    chooseAccountType: string;
+    nameLabelPersonal: string;
+    nameLabelBusiness: string;
+    namePlaceholderPersonal: string;
+    namePlaceholderBusiness: string;
+    yourPage: string;
+    nameRequired: string;
+    nameTooLong: string;
+    linkLabelPersonal: string;
+    linkLabelBusiness: string;
+    linkHint: string;
+    linkChecking: string;
+    linkAvailable: string;
     usernameInvalid: string;
+    usernameReserved: string;
     usernameTaken: string;
+    categoryRequired: string;
+    addressRequired: string;
+    settingUp: string;
+    createPersonal: string;
+    createBusiness: string;
   };
   demoNotice: {
     badge: string;
@@ -1313,6 +1328,7 @@ export type Translations = {
     errorSlotTaken: string;
     errorSlotPast: string;
     errorLimitReached: string;
+    errorManualEmailLimit: string;
     limitReachedTitle: string;
     limitReachedBody: string;
     limitReachedWhatsapp: string;
@@ -1545,6 +1561,11 @@ export type Translations = {
     chooseLocation: string;
     demoNoticeTitle: string;
     demoNoticeBody: string;
+    previewBannerTitle: string;
+    previewBannerNoPlan: string;
+    previewBannerHidden: string;
+    previewBannerHiddenCta: string;
+    previewConfirmDisabled: string;
     locationGateSubtitle: string;
     workingInLocationAria: string;
     manageLocationsLink: string;

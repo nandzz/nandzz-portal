@@ -37,7 +37,7 @@ type PlanRow = {
 // the catalog is unseeded. Mirrors FREE_FALLBACK in lib/plan.ts.
 export const FREE_ENTITLEMENTS: PlanEntitlements = {
   spaceLimit: 25,
-  hasWidgets: false,
+  hasWidgets: true,
   hasMcp: false,
   hasAnalytics: false,
   hasStyling: false,
