@@ -1674,7 +1674,7 @@ export const it: Translations = {
     termsDescription: "Termini e condizioni per l'utilizzo della piattaforma nandzz.",
     pricingTitle: "Prezzi | Nandzz",
     pricingDescription: "Piani semplici per la tua pagina brandizzata. Inizia gratis con le prenotazioni incluse, personalizzala con Starter (5 €/mese) o passa a prenotazioni illimitate con Pro (27 €/mese).",
-    pricingShortDescription: "Piani semplici. Inizia gratis, passa a un piano per il tuo stile, le statistiche e le Prenotazioni.",
+    pricingShortDescription: "Piani semplici. Inizia gratis con le prenotazioni incluse, passa a un piano per il tuo stile, le statistiche e più prenotazioni.",
     hashtagDescription: "Scopri gli ultimi contenuti taggati #{tag} su Nandzz.",
     profileNotFoundTitle: "Profilo non trovato | Nandzz",
     profileDescriptionFallback: "Scopri la pagina di {name} su Nandzz.",

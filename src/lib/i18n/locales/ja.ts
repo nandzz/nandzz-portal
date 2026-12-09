@@ -1674,7 +1674,7 @@ export const ja: Translations = {
     termsDescription: "nandzzプラットフォームの利用規約。",
     pricingTitle: "料金 | Nandzz",
     pricingDescription: "ブランドページのためのシンプルなプラン。予約込みで無料で始めて、Starter（月額€5）で自分らしく、Pro（月額€27）で予約数無制限にできます。",
-    pricingShortDescription: "シンプルなプラン。無料で始めて、独自のスタイル・アナリティクス・予約にアップグレード。",
+    pricingShortDescription: "シンプルなプラン。予約込みで無料で始めて、独自のスタイル・アナリティクス・予約数の追加にアップグレード。",
     hashtagDescription: "Nandzzで#{tag}のタグが付いた最新のコンテンツをチェック。",
     profileNotFoundTitle: "プロフィールが見つかりません | Nandzz",
     profileDescriptionFallback: "Nandzzで{name}さんのページをチェック。",

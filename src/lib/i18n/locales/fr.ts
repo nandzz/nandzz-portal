@@ -1674,7 +1674,7 @@ export const fr: Translations = {
     termsDescription: "Conditions générales d'utilisation de la plateforme nandzz.",
     pricingTitle: "Tarifs | Nandzz",
     pricingDescription: "Des offres simples pour votre page personnalisée. Commencez gratuitement avec la réservation incluse, personnalisez-la avec Starter (5 €/mois) ou passez en illimité avec Pro (27 €/mois).",
-    pricingShortDescription: "Des offres simples. Commencez gratuitement, passez à une offre pour votre style, les statistiques et la Réservation.",
+    pricingShortDescription: "Des offres simples. Commencez gratuitement avec la réservation incluse, passez à une offre pour votre style, les statistiques et plus de réservations.",
     hashtagDescription: "Découvrez les derniers Contenus marqués #{tag} sur Nandzz.",
     profileNotFoundTitle: "Profil introuvable | Nandzz",
     profileDescriptionFallback: "Découvrez la page de {name} sur Nandzz.",

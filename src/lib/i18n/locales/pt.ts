@@ -1674,7 +1674,7 @@ export const pt: Translations = {
     termsDescription: "Termos e condições de uso da plataforma nandzz.",
     pricingTitle: "Planos | Nandzz",
     pricingDescription: "Planos simples para a sua página com marca. Comece grátis com agendamento incluído, personalize-a com o Starter (€5/mês) ou agende sem limites com o Pro (€27/mês).",
-    pricingShortDescription: "Planos simples. Comece grátis, faça upgrade para o seu próprio estilo, analytics e Agendamento.",
+    pricingShortDescription: "Planos simples. Comece grátis com agendamento incluído, faça upgrade para o seu próprio estilo, analytics e mais agendamentos.",
     hashtagDescription: "Veja os conteúdos mais recentes marcados com #{tag} no Nandzz.",
     profileNotFoundTitle: "Perfil Não Encontrado | Nandzz",
     profileDescriptionFallback: "Confira a página de {name} na Nandzz.",
